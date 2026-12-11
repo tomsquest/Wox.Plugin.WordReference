@@ -5,5 +5,14 @@ edition = "2021"
 description = "Build WordReference URLs and parse its dictionary pages"
 license = "MIT"
 
+[features]
+# Native HTTP client for the canary binary; the WASM plugin uses Wox's HttpFetch instead.
+canary = ["dep:ureq"]
+
 [dependencies]
 scraper = { version = "0.20", default-features = false }
+ureq = { version = "2", optional = true, features = ["native-certs"] }
+
+[[bin]]
+name = "canary"
+required-features = ["canary"]

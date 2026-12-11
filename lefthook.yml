@@ -7,7 +7,7 @@ pre-commit:
       stage_fixed: true
     2-clippy:
       glob: "*.{rs,toml}"
-      run: cargo clippy --workspace --all-targets --quiet -- -D warnings
+      run: cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
     3-tests:
       glob: "*.{rs,toml,html}"
       run: cargo test --workspace --quiet
