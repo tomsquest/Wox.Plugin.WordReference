@@ -3,19 +3,11 @@
 ///
 /// Language codes are WordReference's own: `cz` is Czech and `gr` Greek.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct Dictionary(pub &'static str);
+pub struct Dictionary(&'static str);
 
 impl Dictionary {
     pub fn code(self) -> &'static str {
         self.0
-    }
-
-    pub fn source(self) -> &'static str {
-        &self.0[..2]
-    }
-
-    pub fn target(self) -> &'static str {
-        &self.0[2..]
     }
 
     pub fn find(code: &str) -> Option<Dictionary> {
@@ -79,14 +71,15 @@ mod tests {
     #[test]
     fn codes_are_two_distinct_languages() {
         for d in DICTIONARIES {
-            assert_eq!(d.code().len(), 4, "{d:?}");
-            assert_ne!(d.source(), d.target(), "{d:?}");
+            let code = d.code();
+            assert_eq!(code.len(), 4, "{d:?}");
+            assert_ne!(code[..2], code[2..], "{d:?}");
         }
     }
 
     #[test]
     fn find_by_code() {
-        assert_eq!(Dictionary::find("enfr").map(Dictionary::target), Some("fr"));
+        assert_eq!(Dictionary::find("enfr").map(Dictionary::code), Some("enfr"));
         assert_eq!(Dictionary::find("enis"), None);
     }
 }

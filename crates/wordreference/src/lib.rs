@@ -5,6 +5,7 @@
 //! [`COOKIE_HEADER`], or WordReference answers HTTP 418 with a JavaScript challenge.
 
 use scraper::{ElementRef, Html, Selector};
+use std::sync::LazyLock;
 
 mod dictionaries;
 pub use dictionaries::{Dictionary, DICTIONARIES};
@@ -59,6 +60,15 @@ pub enum Page {
     Unrecognized,
 }
 
+/// A CSS selector parsed once, on first use.
+macro_rules! selector {
+    ($css:literal) => {{
+        static SELECTOR: LazyLock<Selector> =
+            LazyLock::new(|| Selector::parse($css).expect("static selector"));
+        &*SELECTOR
+    }};
+}
+
 /// Parse a WordReference dictionary page.
 pub fn parse(html: &str) -> Page {
     let doc = Html::parse_document(html);
@@ -66,7 +76,7 @@ pub fn parse(html: &str) -> Page {
     if !sections.is_empty() {
         return Page::Found(sections);
     }
-    if doc.select(&sel("#noEntryFound")).next().is_some() {
+    if doc.select(selector!("#noEntryFound")).next().is_some() {
         return Page::NotFound;
     }
     Page::Unrecognized
@@ -74,30 +84,20 @@ pub fn parse(html: &str) -> Page {
 
 fn parse_sections(doc: &Html) -> Vec<Section> {
     let mut sections: Vec<Section> = Vec::new();
-    for table in doc.select(&sel("table.WRD")) {
+    for table in doc.select(selector!("table.WRD")) {
         let title = table
-            .select(&sel("tr.wrtopsection td[title]"))
+            .select(selector!("tr.wrtopsection td[title]"))
             .next()
             .and_then(|td| td.value().attr("title"))
             .unwrap_or_default()
             .to_string();
 
         // Rows of one entry share the class "even" or "odd"; the class alternates between entries.
-        let mut groups: Vec<Vec<ElementRef>> = Vec::new();
-        let mut last_class: Option<&str> = None;
-        for row in table.select(&sel("tr.even, tr.odd")) {
-            let class = if has_class(row.value(), "even") {
-                "even"
-            } else {
-                "odd"
-            };
-            if last_class != Some(class) {
-                groups.push(Vec::new());
-                last_class = Some(class);
-            }
-            groups.last_mut().unwrap().push(row);
-        }
-        let entries: Vec<Entry> = groups.iter().filter_map(|rows| parse_entry(rows)).collect();
+        let rows: Vec<ElementRef> = table.select(selector!("tr.even, tr.odd")).collect();
+        let entries: Vec<Entry> = rows
+            .chunk_by(|a, b| has_class(a.value(), "even") == has_class(b.value(), "even"))
+            .filter_map(parse_entry)
+            .collect();
         if entries.is_empty() {
             continue;
         }
@@ -111,23 +111,13 @@ fn parse_sections(doc: &Html) -> Vec<Section> {
 
 fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
     let head = rows.first()?;
-    let from = head.select(&sel("td.FrWrd")).next()?;
-    let source = clean(&text_of(from.select(&sel("strong")).next()?));
-    if source.is_empty() {
-        return None;
-    }
-    let source_pos = from
-        .select(&sel("em.POS2"))
-        .next()
-        .map(|em| clean(&text_of(em)))
-        .filter(|s| !s.is_empty());
+    let from = head.select(selector!("td.FrWrd")).next()?;
+    let source = first_text(from, selector!("strong"))?;
+    let source_pos = first_text(from, selector!("em.POS2"));
 
     // The middle cell holds "(context)" and an optional target-language sense span.
-    let middle = head.select(&sel(":scope > td")).nth(1);
-    let sense = middle
-        .and_then(|td| td.select(&sel("span.dsense > span")).next())
-        .map(|span| clean(&text_of(span)))
-        .filter(|s| !s.is_empty());
+    let middle = head.select(selector!(":scope > td")).nth(1);
+    let sense = middle.and_then(|td| first_text(td, selector!("span.dsense > span")));
     let context = middle.and_then(|td| {
         let own: String = td
             .children()
@@ -135,36 +125,23 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
             .collect();
         let start = own.find('(')?;
         let end = own[start..].find(')')? + start;
-        Some(clean(&own[start + 1..end])).filter(|s| !s.is_empty())
+        nonempty(clean(&own[start + 1..end]))
     });
 
     let mut translations = Vec::new();
     let mut source_example = None;
     let mut target_examples = Vec::new();
     for row in rows {
-        if let Some(to) = row.select(&sel("td.ToWrd")).next() {
-            let pos = to
-                .select(&sel("em.POS2"))
-                .next()
-                .map(|em| clean(&text_of(em)))
-                .filter(|s| !s.is_empty());
-            let text = translation_text(to);
-            let text = clean(&text);
-            if !text.is_empty() {
+        if let Some(to) = row.select(selector!("td.ToWrd")).next() {
+            if let Some(text) = nonempty(translation_text(to)) {
+                let pos = first_text(to, selector!("em.POS2"));
                 translations.push(Translation { text, pos });
             }
         }
         if source_example.is_none() {
-            if let Some(ex) = row.select(&sel("td.FrEx")).next() {
-                source_example = Some(clean(&text_of(ex))).filter(|s| !s.is_empty());
-            }
+            source_example = first_text(*row, selector!("td.FrEx"));
         }
-        if let Some(ex) = row.select(&sel("td.ToEx")).next() {
-            let ex = clean(&text_of(ex));
-            if !ex.is_empty() {
-                target_examples.push(ex);
-            }
-        }
+        target_examples.extend(first_text(*row, selector!("td.ToEx")));
     }
     if translations.is_empty() {
         return None;
@@ -180,51 +157,62 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
     })
 }
 
-/// Text of a translation cell without its part of speech and the hover labels
-/// ("SC", "H"...) of Chinese and Japanese entries. Chinese cells repeat the word
-/// in simplified then traditional script: keep the first, simplified, group with
-/// its pinyin. Japanese cells add a hiragana reading group: drop it.
+/// Visible text of a translation cell. Skipped: the part of speech, the hover
+/// labels ("SC", "H"...), and everything after the first line break, where
+/// Chinese repeats the word in traditional script and Japanese adds its reading.
 fn translation_text(cell: ElementRef) -> String {
-    let cell = cell.select(&sel("span.zhgroup")).next().unwrap_or(cell);
     let mut out = String::new();
-    push_visible_text(cell, &mut out);
+    push_first_line(cell, &mut out);
     clean(&out)
 }
 
-fn push_visible_text(el: ElementRef, out: &mut String) {
+/// Append the visible text of `el` up to the first `<br>`; false once it is reached.
+fn push_first_line(el: ElementRef, out: &mut String) -> bool {
     for child in el.children() {
         if let Some(text) = child.value().as_text() {
             out.push_str(text);
         } else if let Some(child) = ElementRef::wrap(child) {
             let e = child.value();
-            let skip = (e.name() == "em" && has_class(e, "POS2"))
-                || has_class(e, "tooltip")
-                || has_class(e, "jagroup");
-            if !skip {
-                push_visible_text(child, out);
+            if e.name() == "br" {
+                return false;
+            }
+            let hidden = (e.name() == "em" && has_class(e, "POS2")) || has_class(e, "tooltip");
+            if !hidden && !push_first_line(child, out) {
+                return false;
             }
         }
     }
+    true
 }
 
 fn has_class(e: &scraper::node::Element, class: &str) -> bool {
     e.has_class(class, scraper::CaseSensitivity::CaseSensitive)
 }
 
-fn sel(css: &str) -> Selector {
-    Selector::parse(css).expect("static selector")
+/// Cleaned text of the first element matching `selector` under `el`, if not empty.
+fn first_text(el: ElementRef, selector: &Selector) -> Option<String> {
+    nonempty(clean(
+        &el.select(selector).next()?.text().collect::<String>(),
+    ))
 }
 
-fn text_of(el: ElementRef) -> String {
-    el.text().collect()
+fn nonempty(s: String) -> Option<String> {
+    Some(s).filter(|s| !s.is_empty())
 }
 
 /// Collapse whitespace (including &nbsp;) and drop WordReference's "⇒" phrasal-verb marker.
 fn clean(s: &str) -> String {
-    s.replace('⇒', " ")
-        .split_whitespace()
-        .collect::<Vec<_>>()
-        .join(" ")
+    let mut out = String::with_capacity(s.len());
+    for word in s
+        .split(|c: char| c.is_whitespace() || c == '⇒')
+        .filter(|w| !w.is_empty())
+    {
+        if !out.is_empty() {
+            out.push(' ');
+        }
+        out.push_str(word);
+    }
+    out
 }
 
 fn percent_encode(s: &str) -> String {
