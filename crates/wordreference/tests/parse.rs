@@ -10,7 +10,7 @@ fn fixture(name: &str) -> String {
 
 fn sections(name: &str) -> Vec<wordreference::Section> {
     match parse(&fixture(name)) {
-        Page::Found(sections) => sections,
+        Page::Found { sections, .. } => sections,
         other => panic!("{name}: expected entries, got {other:?}"),
     }
 }
@@ -95,13 +95,38 @@ fn challenge_page_is_unrecognized() {
 }
 
 #[test]
-fn chinese_keeps_simplified_with_pinyin() {
-    let sections = sections("enzh-house.html");
-    assert_eq!(sections[0].entries[0].translations[0].text, "房子 fáng zi");
+fn lists_forum_discussions() {
+    assert!(matches!(
+        parse(&fixture("enfr-cat.html")),
+        Page::Found { forum: true, .. }
+    ));
 }
 
 #[test]
-fn japanese_drops_reading_and_labels() {
+fn chinese_separates_simplified_pinyin_and_traditional() {
+    let sections = sections("enzh-house.html");
+    let translations = &sections[0].entries[0].translations;
+    assert_eq!(translations[0].text, "房子");
+    assert_eq!(translations[0].reading.as_deref(), Some("fáng zi"));
+    // Same spelling in both scripts.
+    assert_eq!(translations[0].traditional, None);
+    // WordReference prefixes 住宅's pinyin with 房子's.
+    assert_eq!(translations[1].text, "住宅");
+    assert_eq!(translations[1].reading.as_deref(), Some("zhù zhái"));
+
+    let all: Vec<_> = sections
+        .iter()
+        .flat_map(|s| &s.entries)
+        .flat_map(|e| &e.translations)
+        .collect();
+    assert!(
+        all.iter().any(|t| t.traditional.is_some()),
+        "no traditional spelling differs from the simplified one"
+    );
+}
+
+#[test]
+fn japanese_separates_reading_and_drops_labels() {
     let sections = sections("enja-house.html");
     let translation = &sections[0].entries[0].translations[0];
     assert_eq!(
@@ -109,4 +134,8 @@ fn japanese_drops_reading_and_labels() {
         "家 、 家屋 、 住居 、 住まい 、 住宅 、 住み家"
     );
     assert_eq!(translation.pos.as_deref(), Some("名"));
+    assert_eq!(
+        translation.reading.as_deref(),
+        Some("いえ 、 かおく 、 じゅうきょ 、 すまい 、 じゅうたく 、 すみか")
+    );
 }

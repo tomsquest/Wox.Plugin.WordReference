@@ -16,6 +16,9 @@ pub const BASE_URL: &str = "https://www.wordreference.com";
 /// without this cookie. Sending it up front returns the dictionary page.
 pub const COOKIE_HEADER: (&str, &str) = ("Cookie", "nginx_wr_human=1");
 
+/// Fragment of the dictionary page's list of forum discussions.
+pub const FORUM_ANCHOR: &str = "#threadsHeader";
+
 /// URL of the dictionary page for `word` in dictionary `dict` (for example `enfr`).
 pub fn translation_url(dict: &str, word: &str) -> String {
     format!("{BASE_URL}/{dict}/{}", percent_encode(word.trim()))
@@ -45,14 +48,23 @@ pub struct Entry {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Translation {
+    /// The translation as written, e.g. "chat, chatte" or "房子".
     pub text: String,
     pub pos: Option<String>,
+    /// Pronunciation: pinyin for Chinese, hiragana for Japanese.
+    pub reading: Option<String>,
+    /// Traditional Chinese spelling, when it differs from the simplified `text`.
+    pub traditional: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Page {
     /// The word has at least one dictionary entry.
-    Found(Vec<Section>),
+    Found {
+        sections: Vec<Section>,
+        /// The page lists forum discussions about the word, at [`FORUM_ANCHOR`].
+        forum: bool,
+    },
     /// WordReference has no entry for the word (it answers HTTP 404 with a message).
     NotFound,
     /// The page has neither entries nor a "no translation" message: the layout or
@@ -74,7 +86,8 @@ pub fn parse(html: &str) -> Page {
     let doc = Html::parse_document(html);
     let sections = parse_sections(&doc);
     if !sections.is_empty() {
-        return Page::Found(sections);
+        let forum = doc.select(selector!("#threadsHeader")).next().is_some();
+        return Page::Found { sections, forum };
     }
     if doc.select(selector!("#noEntryFound")).next().is_some() {
         return Page::NotFound;
@@ -126,8 +139,12 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
     for row in rows {
         if let Some(to) = row.select(selector!("td.ToWrd")).next() {
             if let Some(text) = nonempty(translation_text(to)) {
-                let pos = first_text(to, selector!("em.POS2"));
-                translations.push(Translation { text, pos });
+                translations.push(Translation {
+                    pos: first_text(to, selector!("em.POS2")),
+                    reading: reading(to, &text),
+                    traditional: traditional(to).filter(|t| is_other_spelling(&text, t)),
+                    text,
+                });
             }
         }
         if source_example.is_none() {
@@ -186,8 +203,8 @@ fn parenthesized(s: &str) -> Option<&str> {
 }
 
 /// Visible text of a translation cell. Skipped: the part of speech, the hover
-/// labels ("SC", "H"...), and everything after the first line break, where
-/// Chinese repeats the word in traditional script and Japanese adds its reading.
+/// labels ("SC", "H"...), the pinyin, and everything after the first line break,
+/// where Chinese repeats the word in traditional script and Japanese adds its reading.
 fn translation_text(cell: ElementRef) -> String {
     let mut out = String::new();
     push_first_line(cell, &mut out);
@@ -204,13 +221,69 @@ fn push_first_line(el: ElementRef, out: &mut String) -> bool {
             if e.name() == "br" {
                 return false;
             }
-            let hidden = (e.name() == "em" && has_class(e, "POS2")) || has_class(e, "tooltip");
+            let hidden = (e.name() == "em" && has_class(e, "POS2"))
+                || has_class(e, "tooltip")
+                || has_class(e, "pinyintxt");
             if !hidden && !push_first_line(child, out) {
                 return false;
             }
         }
     }
     true
+}
+
+/// Reading of a translation: hiragana as given, or the pinyin that matches `text`.
+fn reading(cell: ElementRef, text: &str) -> Option<String> {
+    if let Some(kana) = first_text(cell, selector!(".hiraganatxt")) {
+        return Some(kana).filter(|kana| kana != text);
+    }
+    pinyin_for(text, &first_text(cell, selector!(".pinyintxt"))?)
+}
+
+/// The pinyin of `text`, taken from WordReference's pinyin field. That field
+/// sometimes starts with the readings of the entry's earlier translations
+/// ("fáng zi ，zhù zhái" for 住宅), or covers only some of the words: keep its
+/// last items, one per comma-separated item of `text`, and only if each has one
+/// syllable per Chinese character.
+fn pinyin_for(text: &str, pinyin: &str) -> Option<String> {
+    let words: Vec<&str> = list_items(text).collect();
+    let readings: Vec<&str> = list_items(pinyin).collect();
+    let readings = &readings[readings.len().checked_sub(words.len())?..];
+    let aligned = words
+        .iter()
+        .zip(readings)
+        .all(|(word, reading)| han_count(word) == reading.split_whitespace().count());
+    (aligned && !readings.is_empty()).then(|| readings.join(", "))
+}
+
+fn list_items(s: &str) -> impl Iterator<Item = &str> {
+    s.split(['，', ','])
+        .map(str::trim)
+        .filter(|item| !item.is_empty())
+}
+
+fn han_count(s: &str) -> usize {
+    s.chars()
+        .filter(|c| {
+            matches!(*c as u32, 0x3400..=0x4DBF | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0x20000..=0x2FFFF)
+        })
+        .count()
+}
+
+/// The traditional Chinese line of a translation cell, without its "TC" label.
+fn traditional(cell: ElementRef) -> Option<String> {
+    let group = cell
+        .select(selector!(".zhgroup"))
+        .find(|group| group.select(selector!(".traditional")).next().is_some())?;
+    let mut out = String::new();
+    push_first_line(group, &mut out);
+    nonempty(clean(&out))
+}
+
+/// True when `traditional` spells all of `simplified` differently. WordReference
+/// sometimes gives the traditional form of the first word only ("商店" for "商店，店铺").
+fn is_other_spelling(simplified: &str, traditional: &str) -> bool {
+    traditional != simplified && han_count(traditional) == han_count(simplified)
 }
 
 fn has_class(e: &scraper::node::Element, class: &str) -> bool {
@@ -276,6 +349,35 @@ mod tests {
         assert_eq!(parenthesized(" (a (US) b) (c)"), Some("a (US) b"));
         assert_eq!(parenthesized("(open"), None);
         assert_eq!(parenthesized("none"), None);
+    }
+
+    #[test]
+    fn pinyin_keeps_the_readings_of_the_translation() {
+        assert_eq!(pinyin_for("房子", "fáng zi").as_deref(), Some("fáng zi"));
+        // Earlier translations' readings come first.
+        assert_eq!(
+            pinyin_for("住宅", "fáng zi ，zhù zhái").as_deref(),
+            Some("zhù zhái")
+        );
+        assert_eq!(
+            pinyin_for("一队，一组", "yí duì，yì zǔ").as_deref(),
+            Some("yí duì, yì zǔ")
+        );
+        assert_eq!(
+            pinyin_for("为...提供工作场所", "wèi tí gōng gōng zuò chǎng suǒ").as_deref(),
+            Some("wèi tí gōng gōng zuò chǎng suǒ")
+        );
+        // Fewer readings than words, or syllables that do not match: no reading.
+        assert_eq!(pinyin_for("挨家挨户的，逐户的", "āi jiā āi hù de"), None);
+        assert_eq!(pinyin_for("住宅", "zhù"), None);
+        assert_eq!(pinyin_for("舍", ""), None);
+    }
+
+    #[test]
+    fn traditional_must_cover_the_whole_translation() {
+        assert!(is_other_spelling("储藏", "儲藏"));
+        assert!(!is_other_spelling("房子", "房子"));
+        assert!(!is_other_spelling("商店，店铺", "商店"));
     }
 
     #[test]

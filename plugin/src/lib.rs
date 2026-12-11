@@ -65,7 +65,7 @@ fn translate(ctx: &Context, api: &WoxApi, dictionary: Dictionary, word: &str) ->
     // Parse whatever came back: WordReference answers an unknown word with HTTP 404
     // and a "no translation" page. The HTTP error matters only when the page is unusable.
     match parse(&response.body) {
-        Page::Found(sections) => translation_results(ctx, api, url.into(), &sections),
+        Page::Found { sections, .. } => translation_results(ctx, api, url.into(), &sections),
         Page::NotFound => message(
             format_translation(ctx, api, "i18n:no_translation_title", &[word]),
             "i18n:no_translation_subtitle",

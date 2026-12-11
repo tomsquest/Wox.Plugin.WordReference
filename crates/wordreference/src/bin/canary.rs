@@ -58,7 +58,7 @@ fn main() -> ExitCode {
 
 fn check(body: &str, expected: &str) -> Result<usize, String> {
     match parse(body) {
-        Page::Found(sections) => {
+        Page::Found { sections, .. } => {
             let all: Vec<&str> = sections
                 .iter()
                 .flat_map(|s| &s.entries)
