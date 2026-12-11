@@ -13,5 +13,5 @@ package:
     cargo build --release --target wasm32-wasip1 -p wox-plugin-wordreference
     rm -rf dist && mkdir -p dist/wordreference
     cp target/wasm32-wasip1/release/wox_plugin_wordreference.wasm dist/wordreference/plugin.wasm
-    cp plugin.json dist/wordreference/
+    cp -r plugin.json lang dist/wordreference/
     cd dist/wordreference && zip -q -r ../wordreference.wox .

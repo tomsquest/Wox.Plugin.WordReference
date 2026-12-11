@@ -1199,6 +1199,8 @@ dependencies = [
 name = "wox-plugin-wordreference"
 version = "0.1.0"
 dependencies = [
+ "serde",
+ "serde_json",
  "wordreference",
  "wox-plugin",
 ]

@@ -3,13 +3,16 @@
 A [Wox](https://github.com/Wox-launcher/Wox) plugin that translates words with the
 [WordReference](https://www.wordreference.com) dictionaries.
 
-| Type | Does |
-| --- | --- |
-| `wre cat` | English → French |
-| `wrf chat` | French → English |
-| `wr` | Help |
+Map your own keywords to dictionaries in **Settings → Plugins → WordReference**, for example:
 
-Enter opens the entry on WordReference; the action panel also copies the translation.
+| Keyword | Dictionary | Then type |
+| --- | --- | --- |
+| `wre` | English → French | `wre cat` |
+| `wrf` | French → English | `wrf chat` |
+
+`wr` lists your keywords and flags the ones that do not work, such as a keyword
+another plugin already uses (`f` belongs to File Search). Each translation is a
+result: Enter opens the entry on WordReference, the action panel copies it.
 
 The plugin is a sandboxed WASM plugin: it can only reach `www.wordreference.com`.
 

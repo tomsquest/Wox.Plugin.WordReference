@@ -1,7 +1,7 @@
 {
   "Id": "2b73ed33-f6f0-4dfc-9e54-aaa2871ed261",
   "Name": "WordReference",
-  "Description": "Translate words with the WordReference dictionaries",
+  "Description": "i18n:plugin_description",
   "Author": "Thomas Queste",
   "Version": "0.1.0",
   "MinWoxVersion": "2.5.1",
@@ -10,9 +10,7 @@
   "Icon": "emoji:📖",
   "Website": "https://github.com/tomsquest/Wox.Plugin.WordReference",
   "TriggerKeywords": [
-    "wr",
-    "wre",
-    "wrf"
+    "wr"
   ],
   "SupportedOS": [
     "Windows",
@@ -33,6 +31,213 @@
       "Name": "debounce",
       "Params": {
         "IntervalMs": 300
+      }
+    }
+  ],
+  "SettingDefinitions": [
+    {
+      "Type": "table",
+      "Value": {
+        "Key": "dictionaries",
+        "DefaultValue": "[]",
+        "Title": "i18n:setting_dictionaries_title",
+        "Tooltip": "i18n:setting_dictionaries_tooltip",
+        "Columns": [
+          {
+            "Key": "Keyword",
+            "Label": "i18n:column_keyword",
+            "Type": "text",
+            "Width": 120,
+            "Validators": [
+              {
+                "Type": "not_empty",
+                "Value": {}
+              }
+            ]
+          },
+          {
+            "Key": "Dictionary",
+            "Label": "i18n:column_dictionary",
+            "Type": "select",
+            "Width": 260,
+            "SelectOptions": [
+              {
+                "Label": "i18n:dict_enes",
+                "Value": "enes"
+              },
+              {
+                "Label": "i18n:dict_esen",
+                "Value": "esen"
+              },
+              {
+                "Label": "i18n:dict_esfr",
+                "Value": "esfr"
+              },
+              {
+                "Label": "i18n:dict_espt",
+                "Value": "espt"
+              },
+              {
+                "Label": "i18n:dict_esit",
+                "Value": "esit"
+              },
+              {
+                "Label": "i18n:dict_esde",
+                "Value": "esde"
+              },
+              {
+                "Label": "i18n:dict_enfr",
+                "Value": "enfr"
+              },
+              {
+                "Label": "i18n:dict_fren",
+                "Value": "fren"
+              },
+              {
+                "Label": "i18n:dict_fres",
+                "Value": "fres"
+              },
+              {
+                "Label": "i18n:dict_enit",
+                "Value": "enit"
+              },
+              {
+                "Label": "i18n:dict_iten",
+                "Value": "iten"
+              },
+              {
+                "Label": "i18n:dict_ites",
+                "Value": "ites"
+              },
+              {
+                "Label": "i18n:dict_ende",
+                "Value": "ende"
+              },
+              {
+                "Label": "i18n:dict_deen",
+                "Value": "deen"
+              },
+              {
+                "Label": "i18n:dict_dees",
+                "Value": "dees"
+              },
+              {
+                "Label": "i18n:dict_ennl",
+                "Value": "ennl"
+              },
+              {
+                "Label": "i18n:dict_nlen",
+                "Value": "nlen"
+              },
+              {
+                "Label": "i18n:dict_ensv",
+                "Value": "ensv"
+              },
+              {
+                "Label": "i18n:dict_sven",
+                "Value": "sven"
+              },
+              {
+                "Label": "i18n:dict_enru",
+                "Value": "enru"
+              },
+              {
+                "Label": "i18n:dict_ruen",
+                "Value": "ruen"
+              },
+              {
+                "Label": "i18n:dict_enpt",
+                "Value": "enpt"
+              },
+              {
+                "Label": "i18n:dict_pten",
+                "Value": "pten"
+              },
+              {
+                "Label": "i18n:dict_ptes",
+                "Value": "ptes"
+              },
+              {
+                "Label": "i18n:dict_enpl",
+                "Value": "enpl"
+              },
+              {
+                "Label": "i18n:dict_plen",
+                "Value": "plen"
+              },
+              {
+                "Label": "i18n:dict_enro",
+                "Value": "enro"
+              },
+              {
+                "Label": "i18n:dict_roen",
+                "Value": "roen"
+              },
+              {
+                "Label": "i18n:dict_encz",
+                "Value": "encz"
+              },
+              {
+                "Label": "i18n:dict_czen",
+                "Value": "czen"
+              },
+              {
+                "Label": "i18n:dict_engr",
+                "Value": "engr"
+              },
+              {
+                "Label": "i18n:dict_gren",
+                "Value": "gren"
+              },
+              {
+                "Label": "i18n:dict_entr",
+                "Value": "entr"
+              },
+              {
+                "Label": "i18n:dict_tren",
+                "Value": "tren"
+              },
+              {
+                "Label": "i18n:dict_enzh",
+                "Value": "enzh"
+              },
+              {
+                "Label": "i18n:dict_zhen",
+                "Value": "zhen"
+              },
+              {
+                "Label": "i18n:dict_enja",
+                "Value": "enja"
+              },
+              {
+                "Label": "i18n:dict_jaen",
+                "Value": "jaen"
+              },
+              {
+                "Label": "i18n:dict_enko",
+                "Value": "enko"
+              },
+              {
+                "Label": "i18n:dict_koen",
+                "Value": "koen"
+              },
+              {
+                "Label": "i18n:dict_enar",
+                "Value": "enar"
+              },
+              {
+                "Label": "i18n:dict_aren",
+                "Value": "aren"
+              }
+            ],
+            "Validators": [
+              {
+                "Type": "not_empty",
+                "Value": {}
+              }
+            ]
+          }
+        ]
       }
     }
   ]
