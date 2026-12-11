@@ -1,0 +1,36 @@
+# Push a tag such as v0.2.0 to publish dist/wordreference.wox as a GitHub release.
+# The Wox store downloads releases/latest/download/wordreference.wox, so the
+# asset name must never change.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Check that the tag matches plugin.json
+        run: |
+          version=$(jq -r .Version plugin.json)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match plugin.json Version $version"
+            exit 1
+          fi
+      - name: Install the toolchain from rust-toolchain.toml
+        run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: just
+      - run: just check
+      - run: just package
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/wordreference.wox --generate-notes

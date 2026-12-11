@@ -16,3 +16,7 @@ package:
     cp -r plugin.json lang dist/wordreference/
     mkdir -p dist/wordreference/assets && cp assets/logo.png dist/wordreference/assets/
     cd dist/wordreference && zip -q -r ../wordreference.wox .
+
+# Package, then open the .wox in the running Wox's installer (Linux and macOS).
+install: package
+    {{ if os() == "macos" { "open" } else { "xdg-open" } }} "wox://install?path={{ encode_uri_component(justfile_directory() / "dist/wordreference.wox") }}"

@@ -4,7 +4,7 @@
   "Description": "i18n:plugin_description",
   "Author": "Thomas Queste",
   "Version": "0.1.0",
-  "MinWoxVersion": "2.5.1",
+  "MinWoxVersion": "2.5.2",
   "Runtime": "WASM",
   "Entry": "plugin.wasm",
   "Icon": "relative:assets/logo.png",
