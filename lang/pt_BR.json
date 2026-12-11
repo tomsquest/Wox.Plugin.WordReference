@@ -15,6 +15,7 @@
   "section_principal": "Traduções principais",
   "section_additional": "Traduções adicionais",
   "section_compound": "Formas compostas",
+  "section_phrasal": "Verbos frasais",
   "help_empty_title": "Nenhum dicionário configurado",
   "help_empty_subtitle": "Adicione uma palavra-chave e um dicionário em Configurações → Plugins → WordReference",
   "help_row_title": "%s <palavra>",

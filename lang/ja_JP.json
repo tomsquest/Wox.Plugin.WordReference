@@ -15,6 +15,7 @@
   "section_principal": "主な訳語",
   "section_additional": "その他の訳語",
   "section_compound": "複合語",
+  "section_phrasal": "句動詞",
   "help_empty_title": "辞書が設定されていません",
   "help_empty_subtitle": "設定 → プラグイン → WordReference でキーワードと辞書を追加してください",
   "help_row_title": "%s <単語>",

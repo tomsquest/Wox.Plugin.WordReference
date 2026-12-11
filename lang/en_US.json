@@ -15,6 +15,7 @@
   "section_principal": "Principal translations",
   "section_additional": "Additional translations",
   "section_compound": "Compound forms",
+  "section_phrasal": "Phrasal verbs",
   "help_empty_title": "No dictionary configured",
   "help_empty_subtitle": "Add a keyword and a dictionary in Settings → Plugins → WordReference",
   "help_row_title": "%s <word>",

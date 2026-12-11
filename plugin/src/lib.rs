@@ -142,6 +142,7 @@ fn section_group(title: &str) -> String {
         "Principal Translations" => "i18n:section_principal".into(),
         "Additional Translations" => "i18n:section_additional".into(),
         "Compound Forms" => "i18n:section_compound".into(),
+        "Phrasal verbs" => "i18n:section_phrasal".into(),
         other => other.into(),
     }
 }
@@ -277,6 +278,7 @@ mod tests {
     #[test]
     fn known_sections_are_translated() {
         assert_eq!(section_group("Compound Forms"), "i18n:section_compound");
+        assert_eq!(section_group("Phrasal verbs"), "i18n:section_phrasal");
         assert_eq!(section_group("Something New"), "Something New");
     }
 }

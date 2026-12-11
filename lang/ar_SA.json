@@ -15,6 +15,7 @@
   "section_principal": "الترجمات الرئيسية",
   "section_additional": "ترجمات إضافية",
   "section_compound": "الصيغ المركبة",
+  "section_phrasal": "الأفعال المركبة",
   "help_empty_title": "لم يتم إعداد أي قاموس",
   "help_empty_subtitle": "أضف كلمة مفتاحية وقاموسًا في الإعدادات ← الإضافات ← WordReference",
   "help_row_title": "%s <كلمة>",

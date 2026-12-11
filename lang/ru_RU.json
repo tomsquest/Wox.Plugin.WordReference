@@ -15,6 +15,7 @@
   "section_principal": "Основные переводы",
   "section_additional": "Дополнительные переводы",
   "section_compound": "Составные формы",
+  "section_phrasal": "Фразовые глаголы",
   "help_empty_title": "Словари не настроены",
   "help_empty_subtitle": "Добавьте ключевое слово и словарь: Настройки → Плагины → WordReference",
   "help_row_title": "%s <слово>",

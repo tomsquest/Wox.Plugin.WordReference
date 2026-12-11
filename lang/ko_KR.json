@@ -15,6 +15,7 @@
   "section_principal": "주요 번역",
   "section_additional": "추가 번역",
   "section_compound": "복합어",
+  "section_phrasal": "구동사",
   "help_empty_title": "설정된 사전이 없습니다",
   "help_empty_subtitle": "설정 → 플러그인 → WordReference에서 키워드와 사전을 추가하세요",
   "help_row_title": "%s <단어>",

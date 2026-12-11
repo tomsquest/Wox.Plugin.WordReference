@@ -15,6 +15,7 @@
   "section_principal": "主要译文",
   "section_additional": "其他译文",
   "section_compound": "复合形式",
+  "section_phrasal": "短语动词",
   "help_empty_title": "尚未配置词典",
   "help_empty_subtitle": "请在设置 → 插件 → WordReference中添加关键字和词典",
   "help_row_title": "%s <单词>",
