@@ -26,7 +26,7 @@ fn main() -> ExitCode {
         let response = agent
             .get(&url)
             .set(COOKIE_HEADER.0, COOKIE_HEADER.1)
-            .set("User-Agent", "Wox")
+            .set("User-Agent", "Wox") // What Wox's HttpFetch sends (wox.core/plugin/api_http.go).
             .call();
         // An error status still carries a page worth parsing (404 = "no translation").
         let outcome = match response {
