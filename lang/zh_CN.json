@@ -6,6 +6,8 @@
   "column_dictionary": "词典",
   "action_open": "在 WordReference 中打开",
   "action_copy": "复制译文",
+  "action_forum": "论坛讨论",
+  "preview_traditional": "繁体",
   "action_start_typing": "输入单词",
   "request_failed_title": "WordReference 请求失败",
   "no_translation_title": "“%s”没有译文",

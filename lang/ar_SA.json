@@ -6,6 +6,8 @@
   "column_dictionary": "القاموس",
   "action_open": "فتح في WordReference",
   "action_copy": "نسخ الترجمة",
+  "action_forum": "نقاشات المنتدى",
+  "preview_traditional": "التقليدية",
   "action_start_typing": "اكتب كلمة",
   "request_failed_title": "فشل الطلب إلى WordReference",
   "no_translation_title": "لا توجد ترجمة لـ «%s»",

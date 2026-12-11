@@ -6,6 +6,8 @@
   "column_dictionary": "Dictionary",
   "action_open": "Open in WordReference",
   "action_copy": "Copy translation",
+  "action_forum": "Forum discussions",
+  "preview_traditional": "Traditional",
   "action_start_typing": "Type a word",
   "request_failed_title": "WordReference request failed",
   "no_translation_title": "No translation for \"%s\"",

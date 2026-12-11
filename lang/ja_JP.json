@@ -6,6 +6,8 @@
   "column_dictionary": "辞書",
   "action_open": "WordReference で開く",
   "action_copy": "訳語をコピー",
+  "action_forum": "フォーラムのディスカッション",
+  "preview_traditional": "繁体字",
   "action_start_typing": "単語を入力",
   "request_failed_title": "WordReference へのリクエストに失敗しました",
   "no_translation_title": "「%s」の訳語はありません",

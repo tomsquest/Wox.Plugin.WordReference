@@ -5,11 +5,14 @@
 //! keyword `wr` shows help: the configured keywords and the rows that fail.
 
 mod config;
+mod preview;
 mod triggers;
 
 use config::{Config, Problem};
 use std::sync::Arc;
-use wordreference::{parse, translation_url, Dictionary, Page, Section, COOKIE_HEADER};
+use wordreference::{
+    parse, translation_url, Dictionary, Page, Section, COOKIE_HEADER, FORUM_ANCHOR,
+};
 use wox_plugin::*;
 
 /// The plugin logo, also shown on its results.
@@ -65,7 +68,10 @@ fn translate(ctx: &Context, api: &WoxApi, dictionary: Dictionary, word: &str) ->
     // Parse whatever came back: WordReference answers an unknown word with HTTP 404
     // and a "no translation" page. The HTTP error matters only when the page is unusable.
     match parse(&response.body) {
-        Page::Found { sections, .. } => translation_results(ctx, api, url.into(), &sections),
+        Page::Found { sections, forum } => {
+            let forum_url = forum.then(|| Arc::from(format!("{url}{FORUM_ANCHOR}")));
+            translation_results(ctx, api, url.into(), forum_url, &sections)
+        }
         Page::NotFound => message(
             format_translation(ctx, api, "i18n:no_translation_title", &[word]),
             "i18n:no_translation_subtitle",
@@ -86,14 +92,16 @@ fn translation_results(
     ctx: &Context,
     api: &WoxApi,
     url: Arc<str>,
+    forum_url: Option<Arc<str>>,
     sections: &[Section],
 ) -> QueryResponse {
+    let traditional_label = api.get_translation(ctx, "i18n:preview_traditional");
     let mut results = Vec::new();
     for (section_index, section) in sections.iter().enumerate() {
         let group = section_group(&section.title);
         for entry in &section.entries {
             let subtitle = entry_subtitle(entry);
-            for translation in &entry.translations {
+            for (index, translation) in entry.translations.iter().enumerate() {
                 let page = url.clone();
                 let open = api
                     .action(ctx, "i18n:action_open", move |ctx, api, _| {
@@ -104,6 +112,13 @@ fn translation_results(
                 let copy = api.action(ctx, "i18n:action_copy", move |ctx, api, _| {
                     api.copy(ctx, CopyParams::text(&text))
                 });
+                let mut actions = vec![open, copy];
+                if let Some(forum_url) = forum_url.clone() {
+                    actions.push(api.action(ctx, "i18n:action_forum", move |ctx, api, _| {
+                        api.open_url(ctx, OpenUrlOption::new(&*forum_url));
+                    }));
+                }
+                let preview = preview::entry(entry, index, &traditional_label);
                 let title = match &translation.pos {
                     Some(pos) => format!("{} ({pos})", translation.text),
                     None => translation.text.clone(),
@@ -114,7 +129,8 @@ fn translation_results(
                     simple_result(title, subtitle.clone(), logo())
                         .with_group(group.clone(), 100 - section_index as i64)
                         .with_score(score)
-                        .with_actions(vec![open, copy]),
+                        .with_preview(WoxPreview::markdown(preview))
+                        .with_actions(actions),
                 );
             }
         }

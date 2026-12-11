@@ -6,6 +6,8 @@
   "column_dictionary": "Словарь",
   "action_open": "Открыть в WordReference",
   "action_copy": "Копировать перевод",
+  "action_forum": "Обсуждения на форуме",
+  "preview_traditional": "Традиционное",
   "action_start_typing": "Ввести слово",
   "request_failed_title": "Ошибка запроса к WordReference",
   "no_translation_title": "Нет перевода для «%s»",

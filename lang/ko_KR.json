@@ -6,6 +6,8 @@
   "column_dictionary": "사전",
   "action_open": "WordReference에서 열기",
   "action_copy": "번역 복사",
+  "action_forum": "포럼 토론",
+  "preview_traditional": "번체",
   "action_start_typing": "단어 입력",
   "request_failed_title": "WordReference 요청 실패",
   "no_translation_title": "\"%s\"에 대한 번역이 없습니다",

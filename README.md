@@ -12,7 +12,10 @@ Map your own keywords to dictionaries in **Settings → Plugins → WordReferenc
 
 `wr` lists your keywords and flags the ones that do not work, such as a keyword
 another plugin already uses (`f` belongs to File Search). Each translation is a
-result: Enter opens the entry on WordReference, the action panel copies it.
+result: Enter opens the entry on WordReference; the action panel copies it or opens
+the forum discussions about the word. The preview shows the whole entry: its other
+translations, the examples and, for Chinese and Japanese, the reading (pinyin,
+hiragana) and the traditional Chinese spelling.
 
 42 bilingual dictionaries are available. Most pair a language with English; a few
 pair Spanish, French, Italian, German and Portuguese directly (there is no
