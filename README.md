@@ -10,8 +10,9 @@ Map your own keywords to dictionaries in **Settings → Plugins → WordReferenc
 | `wre` | English → French | `wre cat` |
 | `wrf` | French → English | `wrf chat` |
 
-`wr` lists your keywords and flags the ones that do not work, such as a keyword
-another plugin already uses (`f` belongs to File Search). Each translation is a
+After changing the table, type `wr` once: it registers the new keywords, lists them
+and flags the ones that do not work, such as a keyword another plugin already uses
+(`f` belongs to File Search). Each translation is a
 result: Enter opens the entry on WordReference; the action panel copies it or opens
 the forum discussions about the word. The preview shows the whole entry: its other
 translations, the examples and, for Chinese and Japanese, the reading (pinyin,
@@ -39,7 +40,7 @@ The repository holds two crates:
 | Path | Does |
 | --- | --- |
 | `crates/wordreference` | Builds WordReference URLs and parses its pages. No Wox dependency. Also holds the `canary` binary. |
-| `plugin` | The Wox side: settings table, runtime keywords, results. |
+| `plugin` | The Wox side: settings table, runtime keywords, results and their preview. |
 
 `crates/wordreference/tests/fixtures` holds real WordReference pages, so the parser
 tests run offline.
@@ -47,12 +48,15 @@ tests run offline.
 ## Development
 
 Requires [Rust](https://rustup.rs) (the toolchain and the WASM target install
-themselves from `rust-toolchain.toml`), [just](https://github.com/casey/just) and
-[lefthook](https://github.com/evilmartians/lefthook): run `lefthook install` once.
+themselves from `rust-toolchain.toml`), [just](https://github.com/casey/just), `zip`
+and [lefthook](https://github.com/evilmartians/lefthook): run `lefthook install` once.
+Before each commit, the hook formats the code, then runs `just lint` and `just test`.
 
 | Command | Does |
 | --- | --- |
-| `just check` | Format check, clippy, tests. Also runs before each commit and in CI. |
+| `just check` | Format check, then `lint` and `test`. Runs in CI. |
+| `just lint` | Clippy; warnings fail. |
+| `just test` | Unit and parser tests, offline. |
 | `just package` | Build `dist/wordreference.wox`. |
 | `just install` | Package, then open it in the running Wox's installer (Linux, macOS). |
 | `just canary` | Query the live site; fails if WordReference blocks us or changed its pages. |
@@ -66,6 +70,8 @@ themselves from `rust-toolchain.toml`), [just](https://github.com/casey/just) an
 
 Without `just install` (Windows): run `just package`, then open the URL
 `wox://install?path=<absolute path of dist/wordreference.wox, URL-encoded>`.
+Without building: download the `wordreference.wox` artifact of the latest CI run
+(GitHub wraps it in a zip: extract it first), then open the same URL.
 Do not copy files into Wox's plugin folder: Wox does not reload them.
 
 ### When WordReference breaks
@@ -79,6 +85,9 @@ fails. To fix:
    `curl -H "Cookie: nginx_wr_human=1" https://www.wordreference.com/enfr/cat > crates/wordreference/tests/fixtures/enfr-cat.html`.
 3. Run `just check`, adapt `crates/wordreference/src/lib.rs` until the tests pass,
    then release.
+
+Once the repository is public, GitHub disables scheduled workflows after 60 days
+without activity: re-enable the canary in the Actions tab when GitHub warns you.
 
 The bot challenge is bypassed by sending the cookie `nginx_wr_human=1`
 (`COOKIE_HEADER` in `crates/wordreference/src/lib.rs`).
