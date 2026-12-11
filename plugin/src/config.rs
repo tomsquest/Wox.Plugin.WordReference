@@ -6,13 +6,17 @@ use wordreference::Dictionary;
 /// Setting key of the table, as declared in plugin.json.
 pub const SETTING_KEY: &str = "dictionaries";
 
-/// One table row, as Wox stores it: column keys from plugin.json.
+/// Keyword of the manifest, which shows the help. A row cannot take it over.
+pub const HELP_KEYWORD: &str = "wr";
+
+/// One table row, as Wox stores it: column keys from plugin.json. A missing or
+/// null cell reads as empty, so one bad cell does not discard the whole table.
 #[derive(Deserialize)]
 struct StoredRow {
     #[serde(rename = "Keyword", default)]
-    keyword: String,
+    keyword: Option<String>,
     #[serde(rename = "Dictionary", default)]
-    dictionary: String,
+    dictionary: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -24,7 +28,7 @@ pub struct Row {
 /// A row the plugin cannot use, reported by the `wr` help.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Problem {
-    /// Empty, `*`, or containing whitespace: Wox cannot route it.
+    /// Empty, `*`, containing whitespace, or the help keyword `wr`.
     InvalidKeyword(String),
     /// The dictionary is missing or no longer offered.
     UnknownDictionary(String),
@@ -52,12 +56,18 @@ pub fn parse(json: &str) -> Config {
     let stored: Vec<StoredRow> = serde_json::from_str(json).unwrap_or_default();
     let mut config = Config::default();
     for row in stored {
-        let keyword = row.keyword.trim().to_string();
-        if keyword.is_empty() || keyword == "*" || keyword.contains(char::is_whitespace) {
+        let keyword = row.keyword.unwrap_or_default().trim().to_string();
+        if keyword.is_empty()
+            || keyword == "*"
+            || keyword == HELP_KEYWORD
+            || keyword.contains(char::is_whitespace)
+        {
             config.problems.push(Problem::InvalidKeyword(keyword));
         } else if config.rows.iter().any(|r| r.keyword == keyword) {
             config.problems.push(Problem::DuplicateKeyword(keyword));
-        } else if let Some(dictionary) = Dictionary::find(row.dictionary.trim()) {
+        } else if let Some(dictionary) =
+            Dictionary::find(row.dictionary.as_deref().unwrap_or_default().trim())
+        {
             config.rows.push(Row {
                 keyword,
                 dictionary,
@@ -107,7 +117,9 @@ mod tests {
                 {"Keyword":"w r","Dictionary":"enfr"},
                 {"Keyword":"","Dictionary":"enfr"},
                 {"Keyword":"wrx","Dictionary":"xxyy"},
-                {"Keyword":"wry"}
+                {"Keyword":"wry"},
+                {"Keyword":"wrz","Dictionary":null},
+                {"Keyword":"wr","Dictionary":"enfr"}
             ]"#,
         );
         assert_eq!(config.rows, vec![row("wre", "enfr")]);
@@ -119,6 +131,8 @@ mod tests {
                 Problem::InvalidKeyword("".into()),
                 Problem::UnknownDictionary("wrx".into()),
                 Problem::UnknownDictionary("wry".into()),
+                Problem::UnknownDictionary("wrz".into()),
+                Problem::InvalidKeyword("wr".into()),
             ]
         );
     }
