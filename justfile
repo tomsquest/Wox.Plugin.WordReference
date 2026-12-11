@@ -7,3 +7,11 @@ check:
 # Query the live site and fail if WordReference blocks us or changed its pages.
 canary:
     cargo run --release -p wordreference --features canary --bin canary
+
+# Build the WASM plugin and package it as dist/wordreference.wox, ready to install in Wox.
+package:
+    cargo build --release --target wasm32-wasip1 -p wox-plugin-wordreference
+    rm -rf dist && mkdir -p dist/wordreference
+    cp target/wasm32-wasip1/release/wox_plugin_wordreference.wasm dist/wordreference/plugin.wasm
+    cp plugin.json dist/wordreference/
+    cd dist/wordreference && zip -q -r ../wordreference.wox .

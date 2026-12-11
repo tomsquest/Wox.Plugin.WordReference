@@ -1,0 +1,12 @@
+[package]
+name = "wox-plugin-wordreference"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wordreference = { path = "../crates/wordreference" }
+wox-plugin = "0.1.2"

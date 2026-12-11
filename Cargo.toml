@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/wordreference"]
+members = ["crates/wordreference", "plugin"]
 
 [profile.release]
 opt-level = "z"

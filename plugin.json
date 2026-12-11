@@ -1,0 +1,39 @@
+{
+  "Id": "2b73ed33-f6f0-4dfc-9e54-aaa2871ed261",
+  "Name": "WordReference",
+  "Description": "Translate words with the WordReference dictionaries",
+  "Author": "Thomas Queste",
+  "Version": "0.1.0",
+  "MinWoxVersion": "2.5.1",
+  "Runtime": "WASM",
+  "Entry": "plugin.wasm",
+  "Icon": "emoji:📖",
+  "Website": "https://github.com/tomsquest/Wox.Plugin.WordReference",
+  "TriggerKeywords": [
+    "wr",
+    "wre",
+    "wrf"
+  ],
+  "SupportedOS": [
+    "Windows",
+    "Darwin",
+    "Linux"
+  ],
+  "Permissions": {
+    "Network": [
+      "www.wordreference.com"
+    ],
+    "Capabilities": [
+      "open_url",
+      "clipboard_write"
+    ]
+  },
+  "Features": [
+    {
+      "Name": "debounce",
+      "Params": {
+        "IntervalMs": 300
+      }
+    }
+  ]
+}
