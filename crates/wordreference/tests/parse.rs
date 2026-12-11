@@ -70,3 +70,20 @@ fn challenge_page_is_unrecognized() {
     let challenge = "<html><head><script>document.cookie='nginx_wr_human=1';location.reload();</script></head></html>";
     assert_eq!(parse(challenge), Page::Unrecognized);
 }
+
+#[test]
+fn chinese_keeps_simplified_with_pinyin() {
+    let sections = sections("enzh-house.html");
+    assert_eq!(sections[0].entries[0].translations[0].text, "房子 fáng zi");
+}
+
+#[test]
+fn japanese_drops_reading_and_labels() {
+    let sections = sections("enja-house.html");
+    let translation = &sections[0].entries[0].translations[0];
+    assert_eq!(
+        translation.text,
+        "家 、 家屋 、 住居 、 住まい 、 住宅 、 住み家"
+    );
+    assert_eq!(translation.pos.as_deref(), Some("名"));
+}

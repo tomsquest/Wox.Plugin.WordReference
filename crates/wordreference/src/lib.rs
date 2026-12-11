@@ -6,6 +6,9 @@
 
 use scraper::{ElementRef, Html, Selector};
 
+mod dictionaries;
+pub use dictionaries::{Dictionary, DICTIONARIES};
+
 pub const BASE_URL: &str = "https://www.wordreference.com";
 
 /// WordReference serves a JavaScript cookie challenge (HTTP 418) to clients
@@ -83,10 +86,7 @@ fn parse_sections(doc: &Html) -> Vec<Section> {
         let mut groups: Vec<Vec<ElementRef>> = Vec::new();
         let mut last_class: Option<&str> = None;
         for row in table.select(&sel("tr.even, tr.odd")) {
-            let class = if row
-                .value()
-                .has_class("even", scraper::CaseSensitivity::CaseSensitive)
-            {
+            let class = if has_class(row.value(), "even") {
                 "even"
             } else {
                 "odd"
@@ -148,16 +148,7 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
                 .next()
                 .map(|em| clean(&text_of(em)))
                 .filter(|s| !s.is_empty());
-            let text: String = to
-                .children()
-                .filter(|n| {
-                    !matches!(n.value().as_element(), Some(e) if e.name() == "em" && e.has_class("POS2", scraper::CaseSensitivity::CaseSensitive))
-                })
-                .map(|n| match ElementRef::wrap(n) {
-                    Some(el) => text_of(el),
-                    None => n.value().as_text().map(|t| t.to_string()).unwrap_or_default(),
-                })
-                .collect();
+            let text = translation_text(to);
             let text = clean(&text);
             if !text.is_empty() {
                 translations.push(Translation { text, pos });
@@ -187,6 +178,37 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
         source_example,
         target_examples,
     })
+}
+
+/// Text of a translation cell without its part of speech and the hover labels
+/// ("SC", "H"...) of Chinese and Japanese entries. Chinese cells repeat the word
+/// in simplified then traditional script: keep the first, simplified, group with
+/// its pinyin. Japanese cells add a hiragana reading group: drop it.
+fn translation_text(cell: ElementRef) -> String {
+    let cell = cell.select(&sel("span.zhgroup")).next().unwrap_or(cell);
+    let mut out = String::new();
+    push_visible_text(cell, &mut out);
+    clean(&out)
+}
+
+fn push_visible_text(el: ElementRef, out: &mut String) {
+    for child in el.children() {
+        if let Some(text) = child.value().as_text() {
+            out.push_str(text);
+        } else if let Some(child) = ElementRef::wrap(child) {
+            let e = child.value();
+            let skip = (e.name() == "em" && has_class(e, "POS2"))
+                || has_class(e, "tooltip")
+                || has_class(e, "jagroup");
+            if !skip {
+                push_visible_text(child, out);
+            }
+        }
+    }
+}
+
+fn has_class(e: &scraper::node::Element, class: &str) -> bool {
+    e.has_class(class, scraper::CaseSensitivity::CaseSensitive)
 }
 
 fn sel(css: &str) -> Selector {
