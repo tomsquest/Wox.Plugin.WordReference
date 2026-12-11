@@ -4,3 +4,6 @@ version = "0.1.0"
 edition = "2021"
 description = "Build WordReference URLs and parse its dictionary pages"
 license = "MIT"
+
+[dependencies]
+scraper = { version = "0.20", default-features = false }

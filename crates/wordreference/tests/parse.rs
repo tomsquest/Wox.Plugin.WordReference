@@ -1,0 +1,72 @@
+use wordreference::{parse, Page};
+
+fn fixture(name: &str) -> String {
+    std::fs::read_to_string(format!(
+        "{}/tests/fixtures/{name}",
+        env!("CARGO_MANIFEST_DIR")
+    ))
+    .unwrap()
+}
+
+fn sections(name: &str) -> Vec<wordreference::Section> {
+    match parse(&fixture(name)) {
+        Page::Found(sections) => sections,
+        other => panic!("{name}: expected entries, got {other:?}"),
+    }
+}
+
+#[test]
+fn english_to_french_cat() {
+    let sections = sections("enfr-cat.html");
+    assert_eq!(sections[0].title, "Principal Translations");
+    let first = &sections[0].entries[0];
+    assert_eq!(first.source, "cat");
+    assert_eq!(first.source_pos.as_deref(), Some("n"));
+    assert_eq!(first.context.as_deref(), Some("feline: domestic"));
+    assert_eq!(first.sense.as_deref(), Some("animal domestique"));
+    assert_eq!(first.translations[0].text, "chat, chatte");
+    assert_eq!(first.translations[0].pos.as_deref(), Some("nm, nf"));
+    assert_eq!(
+        first.source_example.as_deref(),
+        Some(
+            "My aunt has a black cat. My cat is getting old; she doesn't go out hunting any more."
+        )
+    );
+    assert_eq!(first.target_examples.len(), 1);
+
+    let second = &sections[0].entries[1];
+    assert_eq!(second.context.as_deref(), Some("feline: wild, big"));
+    assert_eq!(second.translations[0].text, "félin, félidé");
+}
+
+#[test]
+fn french_to_english_chat() {
+    let sections = sections("fren-chat.html");
+    let all: Vec<&str> = sections
+        .iter()
+        .flat_map(|s| &s.entries)
+        .flat_map(|e| &e.translations)
+        .map(|t| t.text.as_str())
+        .collect();
+    assert!(all.contains(&"cat"), "translations: {all:?}");
+}
+
+#[test]
+fn multi_word_query() {
+    let sections = sections("fren-pomme-de-terre.html");
+    assert!(sections[0].entries[0]
+        .translations
+        .iter()
+        .any(|t| t.text.contains("potato")));
+}
+
+#[test]
+fn unknown_word() {
+    assert_eq!(parse(&fixture("enfr-zzqxv.html")), Page::NotFound);
+}
+
+#[test]
+fn challenge_page_is_unrecognized() {
+    let challenge = "<html><head><script>document.cookie='nginx_wr_human=1';location.reload();</script></head></html>";
+    assert_eq!(parse(challenge), Page::Unrecognized);
+}
