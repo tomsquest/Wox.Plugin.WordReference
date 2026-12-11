@@ -118,15 +118,7 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
     // The middle cell holds "(context)" and an optional target-language sense span.
     let middle = head.select(selector!(":scope > td")).nth(1);
     let sense = middle.and_then(|td| first_text(td, selector!("span.dsense > span")));
-    let context = middle.and_then(|td| {
-        let own: String = td
-            .children()
-            .filter_map(|n| n.value().as_text().map(|t| t.to_string()))
-            .collect();
-        let start = own.find('(')?;
-        let end = own[start..].find(')')? + start;
-        nonempty(clean(&own[start + 1..end]))
-    });
+    let context = middle.and_then(|td| nonempty(clean(parenthesized(&context_text(td))?)));
 
     let mut translations = Vec::new();
     let mut source_example = None;
@@ -155,6 +147,42 @@ fn parse_entry(rows: &[ElementRef]) -> Option<Entry> {
         source_example,
         target_examples,
     })
+}
+
+/// Text of the middle cell without the target-language sense (`span.dsense`) and the
+/// register labels (`i.Fr2`, e.g. "informal"). Placeholders such as `[sb]` are kept.
+fn context_text(td: ElementRef) -> String {
+    let mut out = String::new();
+    for child in td.children() {
+        if let Some(text) = child.value().as_text() {
+            out.push_str(text);
+        } else if let Some(el) = ElementRef::wrap(child) {
+            let e = el.value();
+            if !has_class(e, "dsense") && !has_class(e, "Fr2") {
+                out.extend(el.text());
+            }
+        }
+    }
+    out
+}
+
+/// Content of the first parenthesized group, nested parentheses included.
+fn parenthesized(s: &str) -> Option<&str> {
+    let start = s.find('(')? + 1;
+    let mut depth = 1;
+    for (i, c) in s[start..].char_indices() {
+        match c {
+            '(' => depth += 1,
+            ')' => {
+                depth -= 1;
+                if depth == 0 {
+                    return Some(&s[start..start + i]);
+                }
+            }
+            _ => {}
+        }
+    }
+    None
 }
 
 /// Visible text of a translation cell. Skipped: the part of speech, the hover
@@ -241,6 +269,13 @@ mod tests {
             translation_url("fren", "été"),
             "https://www.wordreference.com/fren/%C3%A9t%C3%A9"
         );
+    }
+
+    #[test]
+    fn parenthesized_keeps_nested_groups() {
+        assert_eq!(parenthesized(" (a (US) b) (c)"), Some("a (US) b"));
+        assert_eq!(parenthesized("(open"), None);
+        assert_eq!(parenthesized("none"), None);
     }
 
     #[test]

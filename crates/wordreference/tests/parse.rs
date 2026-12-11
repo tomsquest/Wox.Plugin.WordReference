@@ -40,6 +40,29 @@ fn english_to_french_cat() {
 }
 
 #[test]
+fn context_keeps_placeholders_and_drops_labels() {
+    let entries: Vec<_> = sections("enfr-cat.html")
+        .into_iter()
+        .flat_map(|s| s.entries)
+        .collect();
+    let context = |source: &str| {
+        entries
+            .iter()
+            .find(|e| e.source == source)
+            .and_then(|e| e.context.clone())
+    };
+    assert_eq!(
+        context("cat sitting").as_deref(),
+        Some("minding [sb] else's cat")
+    );
+    // "figurative, informal" is a register label before the parentheses.
+    assert_eq!(
+        context("the cat's meow (US), the cat's whiskers (UK)").as_deref(),
+        Some("person: important")
+    );
+}
+
+#[test]
 fn french_to_english_chat() {
     let sections = sections("fren-chat.html");
     let all: Vec<&str> = sections
