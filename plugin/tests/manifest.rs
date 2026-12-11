@@ -81,3 +81,16 @@ fn help_keyword_is_the_only_manifest_keyword() {
     let manifest = read_json(root().join("plugin.json"));
     assert_eq!(manifest["TriggerKeywords"], serde_json::json!(["wr"]));
 }
+
+#[test]
+fn translations_keep_the_placeholders() {
+    let english = read_json(root().join("lang/en_US.json"));
+    for file in fs::read_dir(root().join("lang")).unwrap() {
+        let path = file.unwrap().path();
+        let lang = read_json(path.clone());
+        for (key, value) in english.as_object().unwrap() {
+            let count = |v: &Value| v.as_str().unwrap().matches("%s").count();
+            assert_eq!(count(&lang[key]), count(value), "{} {key}", path.display());
+        }
+    }
+}
