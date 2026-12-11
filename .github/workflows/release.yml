@@ -22,12 +22,7 @@ jobs:
             echo "Tag $GITHUB_REF_NAME does not match plugin.json Version $version"
             exit 1
           fi
-      - name: Install the toolchain from rust-toolchain.toml
-        run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: just
+      - uses: ./.github/actions/setup
       - run: just check
       - run: just package
       - name: Publish the release

@@ -25,7 +25,7 @@ struct TriggerKeywordsResult {
 }
 
 /// The plugin's effective trigger keywords: manifest (or user override) and runtime ones.
-pub fn effective() -> Vec<String> {
+fn effective() -> Vec<String> {
     #[derive(Serialize)]
     struct NoOption {}
     call_wox_api::<_, TriggerKeywordsResult>("GetTriggerKeywords", &NoOption {})
@@ -35,26 +35,28 @@ pub fn effective() -> Vec<String> {
 
 /// Register a runtime keyword. False when it is invalid or another enabled plugin owns it.
 /// Debounce is inherited from the plugin's `debounce` feature.
-pub fn register(keyword: &str) -> bool {
+fn register(keyword: &str) -> bool {
     call_wox_api::<_, SuccessResult>("RegisterTriggerKeyword", &KeywordOption { keyword })
         .map(|r| r.success)
         .unwrap_or(false)
 }
 
 /// Remove a runtime keyword. A keyword from the manifest is left alone by Wox.
-pub fn unregister(keyword: &str) {
+fn unregister(keyword: &str) {
     let _ =
         call_wox_api::<_, SuccessResult>("UnregisterTriggerKeyword", &KeywordOption { keyword });
 }
 
 /// Make the runtime keywords match `wanted`. Returns the keywords Wox refused.
+/// Keywords already routed to the plugin cost no host call.
 pub fn sync(wanted: &[&str]) -> Vec<String> {
-    for keyword in stale(&effective(), wanted) {
+    let current = effective();
+    for keyword in stale(&current, wanted) {
         unregister(keyword);
     }
     wanted
         .iter()
-        .filter(|keyword| !register(keyword))
+        .filter(|keyword| !current.iter().any(|c| c == *keyword) && !register(keyword))
         .map(|keyword| keyword.to_string())
         .collect()
 }

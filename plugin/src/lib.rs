@@ -8,11 +8,12 @@ mod config;
 mod triggers;
 
 use config::{Config, Problem};
+use std::sync::Arc;
 use wordreference::{parse, translation_url, Dictionary, Page, Section, COOKIE_HEADER};
 use wox_plugin::*;
 
 /// The plugin logo, also shown on its results.
-const ICON: &str = "assets/logo.png";
+const LOGO: &str = "assets/logo.png";
 
 #[derive(Default)]
 struct WordReferencePlugin;
@@ -61,21 +62,22 @@ fn translate(ctx: &Context, api: &WoxApi, dictionary: Dictionary, word: &str) ->
     if ctx.is_canceled() {
         return QueryResponse::default();
     }
-    // WordReference answers 404 with a "no translation found" page: parse it like any other page.
-    if !response.success && response.status_code != 404 {
-        let reason = if response.status_code > 0 {
-            format!("HTTP {}", response.status_code)
-        } else {
-            response.err_msg
-        };
-        return message("i18n:request_failed_title", reason);
-    }
+    // Parse whatever came back: WordReference answers an unknown word with HTTP 404
+    // and a "no translation" page. The HTTP error matters only when the page is unusable.
     match parse(&response.body) {
-        Page::Found(sections) => translation_results(ctx, api, &url, &sections),
+        Page::Found(sections) => translation_results(ctx, api, url.into(), &sections),
         Page::NotFound => message(
-            format_translation(ctx, api, "no_translation_title", &[word]),
+            format_translation(ctx, api, "i18n:no_translation_title", &[word]),
             "i18n:no_translation_subtitle",
         ),
+        Page::Unrecognized if !response.success => {
+            let reason = if response.status_code > 0 {
+                format!("HTTP {}", response.status_code)
+            } else {
+                response.err_msg
+            };
+            message("i18n:request_failed_title", reason)
+        }
         Page::Unrecognized => message("i18n:unrecognized_title", "i18n:unrecognized_subtitle"),
     }
 }
@@ -83,19 +85,19 @@ fn translate(ctx: &Context, api: &WoxApi, dictionary: Dictionary, word: &str) ->
 fn translation_results(
     ctx: &Context,
     api: &WoxApi,
-    url: &str,
+    url: Arc<str>,
     sections: &[Section],
 ) -> QueryResponse {
     let mut results = Vec::new();
     for (section_index, section) in sections.iter().enumerate() {
         let group = section_group(&section.title);
-        for (entry_index, entry) in section.entries.iter().enumerate() {
+        for entry in &section.entries {
             let subtitle = entry_subtitle(entry);
-            for (translation_index, translation) in entry.translations.iter().enumerate() {
-                let page = url.to_string();
+            for translation in &entry.translations {
+                let page = url.clone();
                 let open = api
                     .action(ctx, "i18n:action_open", move |ctx, api, _| {
-                        api.open_url(ctx, OpenUrlOption::new(&page));
+                        api.open_url(ctx, OpenUrlOption::new(&*page));
                     })
                     .with_default(true);
                 let text = translation.text.clone();
@@ -106,14 +108,12 @@ fn translation_results(
                     Some(pos) => format!("{} ({pos})", translation.text),
                     None => translation.text.clone(),
                 };
-                // Keep WordReference's order: earlier sections and entries rank higher.
-                let rank = section_index * 1000 + entry_index * 10 + translation_index;
+                // Keep WordReference's order: earlier results rank higher.
+                let score = 10_000 - results.len() as i64;
                 results.push(
-                    QueryResult::new(title)
-                        .with_subtitle(subtitle.clone())
-                        .with_icon(WoxImage::relative_path(ICON))
+                    simple_result(title, subtitle.clone(), logo())
                         .with_group(group.clone(), 100 - section_index as i64)
-                        .with_score(10_000 - rank as i64)
+                        .with_score(score)
                         .with_actions(vec![open, copy]),
                 );
             }
@@ -151,12 +151,15 @@ fn help(ctx: &Context, api: &WoxApi, config: &Config) -> QueryResponse {
     if config.rows.is_empty() && config.problems.is_empty() {
         return message("i18n:help_empty_title", "i18n:help_empty_subtitle");
     }
+    let row_title = api.get_translation(ctx, "i18n:help_row_title");
+    let unavailable_title = api.get_translation(ctx, "i18n:help_unavailable_title");
     let mut results = Vec::new();
     for row in &config.rows {
         if refused.contains(&row.keyword) {
-            results.push(problem_result(
-                format_translation(ctx, api, "help_unavailable_title", &[&row.keyword]),
+            results.push(simple_result(
+                fill(&unavailable_title, &[&row.keyword]),
                 "i18n:help_unavailable_subtitle",
+                warning(),
             ));
             continue;
         }
@@ -168,26 +171,24 @@ fn help(ctx: &Context, api: &WoxApi, config: &Config) -> QueryResponse {
             .with_default(true)
             .with_prevent_hide(true);
         results.push(
-            QueryResult::new(format_translation(
-                ctx,
-                api,
-                "help_row_title",
-                &[&row.keyword],
-            ))
-            .with_subtitle(dictionary_label(row.dictionary))
-            .with_icon(WoxImage::relative_path(ICON))
+            simple_result(
+                fill(&row_title, &[&row.keyword]),
+                dictionary_label(row.dictionary),
+                logo(),
+            )
             .with_actions(vec![start]),
         );
     }
     for problem in &config.problems {
         let (key, keyword) = match problem {
-            Problem::InvalidKeyword(k) => ("help_invalid_keyword_title", k),
-            Problem::DuplicateKeyword(k) => ("help_duplicate_keyword_title", k),
-            Problem::UnknownDictionary { keyword } => ("help_unknown_dictionary_title", keyword),
+            Problem::InvalidKeyword(k) => ("i18n:help_invalid_keyword_title", k),
+            Problem::DuplicateKeyword(k) => ("i18n:help_duplicate_keyword_title", k),
+            Problem::UnknownDictionary(k) => ("i18n:help_unknown_dictionary_title", k),
         };
-        results.push(problem_result(
+        results.push(simple_result(
             format_translation(ctx, api, key, &[keyword]),
             "i18n:help_fix_in_settings",
+            warning(),
         ));
     }
     QueryResponse::from_results(results)
@@ -198,21 +199,31 @@ fn dictionary_label(dictionary: Dictionary) -> String {
     format!("i18n:dict_{}", dictionary.code())
 }
 
-fn problem_result(title: String, subtitle: &str) -> QueryResult {
+fn logo() -> WoxImage {
+    WoxImage::relative_path(LOGO)
+}
+
+fn warning() -> WoxImage {
+    WoxImage::emoji("⚠️")
+}
+
+fn simple_result(
+    title: impl Into<String>,
+    subtitle: impl Into<String>,
+    icon: WoxImage,
+) -> QueryResult {
     QueryResult::new(title)
         .with_subtitle(subtitle)
-        .with_icon(WoxImage::emoji("⚠️"))
+        .with_icon(icon)
 }
 
 fn message(title: impl Into<String>, subtitle: impl Into<String>) -> QueryResponse {
-    QueryResponse::from_results(vec![QueryResult::new(title)
-        .with_subtitle(subtitle)
-        .with_icon(WoxImage::relative_path(ICON))])
+    QueryResponse::from_results(vec![simple_result(title, subtitle, logo())])
 }
 
-/// Translate `key` and fill its `%s` placeholders in order.
+/// Translate `key` (an "i18n:" key) and fill its `%s` placeholders in order.
 fn format_translation(ctx: &Context, api: &WoxApi, key: &str, args: &[&str]) -> String {
-    fill(&api.get_translation(ctx, format!("i18n:{key}")), args)
+    fill(&api.get_translation(ctx, key), args)
 }
 
 fn fill(template: &str, args: &[&str]) -> String {

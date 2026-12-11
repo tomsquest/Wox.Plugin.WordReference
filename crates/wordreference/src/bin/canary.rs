@@ -23,17 +23,22 @@ fn main() -> ExitCode {
     let mut failures = 0;
     for (dict, word, expected) in PROBES {
         let url = translation_url(dict, word);
-        let outcome = match agent
+        let response = agent
             .get(&url)
             .set(COOKIE_HEADER.0, COOKIE_HEADER.1)
             .set("User-Agent", "Wox")
-            .call()
-        {
-            Ok(resp) => match resp.into_string() {
-                Ok(body) => check(&body, expected),
-                Err(e) => Err(format!("cannot read body: {e}")),
-            },
-            Err(ureq::Error::Status(code, _)) => Err(format!("HTTP {code}")),
+            .call();
+        // An error status still carries a page worth parsing (404 = "no translation").
+        let outcome = match response {
+            Ok(resp) | Err(ureq::Error::Status(_, resp)) => {
+                let status = resp.status();
+                match resp.into_string() {
+                    Ok(body) => {
+                        check(&body, expected).map_err(|why| format!("HTTP {status}, {why}"))
+                    }
+                    Err(e) => Err(format!("HTTP {status}, cannot read body: {e}")),
+                }
+            }
             Err(e) => Err(format!("request failed: {e}")),
         };
         match outcome {
@@ -54,11 +59,11 @@ fn main() -> ExitCode {
 fn check(body: &str, expected: &str) -> Result<usize, String> {
     match parse(body) {
         Page::Found(sections) => {
-            let all: Vec<String> = sections
+            let all: Vec<&str> = sections
                 .iter()
                 .flat_map(|s| &s.entries)
                 .flat_map(|e| &e.translations)
-                .map(|t| t.text.clone())
+                .map(|t| t.text.as_str())
                 .collect();
             if all.iter().any(|t| t.contains(expected)) {
                 Ok(all.len())

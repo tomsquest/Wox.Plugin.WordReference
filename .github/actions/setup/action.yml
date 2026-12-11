@@ -1,0 +1,12 @@
+name: Set up Rust and just
+description: Install the toolchain from rust-toolchain.toml, restore the cargo cache and install just.
+runs:
+  using: composite
+  steps:
+    - name: Install the toolchain from rust-toolchain.toml
+      shell: bash
+      run: rustup toolchain install
+    - uses: Swatinem/rust-cache@v2
+    - uses: taiki-e/install-action@v2
+      with:
+        tool: just

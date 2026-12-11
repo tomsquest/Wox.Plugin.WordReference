@@ -27,7 +27,7 @@ pub enum Problem {
     /// Empty, `*`, or containing whitespace: Wox cannot route it.
     InvalidKeyword(String),
     /// The dictionary is missing or no longer offered.
-    UnknownDictionary { keyword: String },
+    UnknownDictionary(String),
     /// An earlier row already uses this keyword.
     DuplicateKeyword(String),
 }
@@ -63,7 +63,7 @@ pub fn parse(json: &str) -> Config {
                 dictionary,
             });
         } else {
-            config.problems.push(Problem::UnknownDictionary { keyword });
+            config.problems.push(Problem::UnknownDictionary(keyword));
         }
     }
     config
@@ -117,12 +117,8 @@ mod tests {
                 Problem::DuplicateKeyword("wre".into()),
                 Problem::InvalidKeyword("w r".into()),
                 Problem::InvalidKeyword("".into()),
-                Problem::UnknownDictionary {
-                    keyword: "wrx".into()
-                },
-                Problem::UnknownDictionary {
-                    keyword: "wry".into()
-                },
+                Problem::UnknownDictionary("wrx".into()),
+                Problem::UnknownDictionary("wry".into()),
             ]
         );
     }

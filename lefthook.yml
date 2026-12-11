@@ -5,9 +5,9 @@ pre-commit:
       glob: "*.rs"
       run: cargo fmt --all
       stage_fixed: true
-    2-clippy:
+    2-lint:
       glob: "*.{rs,toml}"
-      run: cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
-    3-tests:
+      run: just lint
+    3-test:
       glob: "*.{rs,toml,html,json}"
-      run: cargo test --workspace --quiet
+      run: just test
