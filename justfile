@@ -14,4 +14,5 @@ package:
     rm -rf dist && mkdir -p dist/wordreference
     cp target/wasm32-wasip1/release/wox_plugin_wordreference.wasm dist/wordreference/plugin.wasm
     cp -r plugin.json lang dist/wordreference/
+    mkdir -p dist/wordreference/assets && cp assets/logo.png dist/wordreference/assets/
     cd dist/wordreference && zip -q -r ../wordreference.wox .

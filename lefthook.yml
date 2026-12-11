@@ -9,5 +9,5 @@ pre-commit:
       glob: "*.{rs,toml}"
       run: cargo clippy --workspace --all-targets --all-features --quiet -- -D warnings
     3-tests:
-      glob: "*.{rs,toml,html}"
+      glob: "*.{rs,toml,html,json}"
       run: cargo test --workspace --quiet

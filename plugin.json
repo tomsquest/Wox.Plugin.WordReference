@@ -7,7 +7,7 @@
   "MinWoxVersion": "2.5.1",
   "Runtime": "WASM",
   "Entry": "plugin.wasm",
-  "Icon": "emoji:📖",
+  "Icon": "relative:assets/logo.png",
   "Website": "https://github.com/tomsquest/Wox.Plugin.WordReference",
   "TriggerKeywords": [
     "wr"

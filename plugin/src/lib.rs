@@ -11,7 +11,8 @@ use config::{Config, Problem};
 use wordreference::{parse, translation_url, Dictionary, Page, Section, COOKIE_HEADER};
 use wox_plugin::*;
 
-const ICON: &str = "📖";
+/// The plugin logo, also shown on its results.
+const ICON: &str = "assets/logo.png";
 
 #[derive(Default)]
 struct WordReferencePlugin;
@@ -110,7 +111,7 @@ fn translation_results(
                 results.push(
                     QueryResult::new(title)
                         .with_subtitle(subtitle.clone())
-                        .with_icon(WoxImage::emoji(ICON))
+                        .with_icon(WoxImage::relative_path(ICON))
                         .with_group(group.clone(), 100 - section_index as i64)
                         .with_score(10_000 - rank as i64)
                         .with_actions(vec![open, copy]),
@@ -174,7 +175,7 @@ fn help(ctx: &Context, api: &WoxApi, config: &Config) -> QueryResponse {
                 &[&row.keyword],
             ))
             .with_subtitle(dictionary_label(row.dictionary))
-            .with_icon(WoxImage::emoji(ICON))
+            .with_icon(WoxImage::relative_path(ICON))
             .with_actions(vec![start]),
         );
     }
@@ -206,7 +207,7 @@ fn problem_result(title: String, subtitle: &str) -> QueryResult {
 fn message(title: impl Into<String>, subtitle: impl Into<String>) -> QueryResponse {
     QueryResponse::from_results(vec![QueryResult::new(title)
         .with_subtitle(subtitle)
-        .with_icon(WoxImage::emoji(ICON))])
+        .with_icon(WoxImage::relative_path(ICON))])
 }
 
 /// Translate `key` and fill its `%s` placeholders in order.
