@@ -54,10 +54,19 @@ pub fn sync(wanted: &[&str]) -> Vec<String> {
     for keyword in stale(&current, wanted) {
         unregister(keyword);
     }
+    missing(&current, wanted)
+        .into_iter()
+        .filter(|keyword| !register(keyword))
+        .map(String::from)
+        .collect()
+}
+
+/// Wanted keywords not yet routed to the plugin.
+fn missing<'a>(current: &[String], wanted: &[&'a str]) -> Vec<&'a str> {
     wanted
         .iter()
-        .filter(|keyword| !current.iter().any(|c| c == *keyword) && !register(keyword))
-        .map(|keyword| keyword.to_string())
+        .copied()
+        .filter(|keyword| !current.iter().any(|c| c == keyword))
         .collect()
 }
 
@@ -79,5 +88,11 @@ mod tests {
         let current = ["wr", "wre", "old", "*"].map(String::from);
         // "wr" comes from the manifest: unregistering it is a no-op in Wox.
         assert_eq!(stale(&current, &["wre", "wrf"]), vec!["wr", "old"]);
+    }
+
+    #[test]
+    fn missing_keywords() {
+        let current = ["wr", "wre"].map(String::from);
+        assert_eq!(missing(&current, &["wre", "wrf"]), vec!["wrf"]);
     }
 }

@@ -43,6 +43,11 @@ pub struct Config {
 }
 
 impl Config {
+    /// No row at all, valid or not: the help invites the user to fill the table.
+    pub fn is_empty(&self) -> bool {
+        self.rows.is_empty() && self.problems.is_empty()
+    }
+
     pub fn dictionary_for(&self, keyword: &str) -> Option<Dictionary> {
         self.rows
             .iter()
@@ -95,6 +100,19 @@ mod tests {
         assert_eq!(parse(""), Config::default());
         assert_eq!(parse("[]"), Config::default());
         assert_eq!(parse("not json"), Config::default());
+        assert!(parse("[]").is_empty());
+        // Only broken rows: the help lists them instead of the empty-table message.
+        assert!(!parse(r#"[{"Keyword":"","Dictionary":"enfr"}]"#).is_empty());
+    }
+
+    #[test]
+    fn help_keyword_is_the_only_manifest_keyword() {
+        let manifest: serde_json::Value =
+            serde_json::from_str(include_str!("../../plugin.json")).unwrap();
+        assert_eq!(
+            manifest["TriggerKeywords"],
+            serde_json::json!([HELP_KEYWORD])
+        );
     }
 
     #[test]

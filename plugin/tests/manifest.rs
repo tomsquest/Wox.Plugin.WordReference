@@ -77,12 +77,6 @@ fn dropdown_lists_every_dictionary() {
 }
 
 #[test]
-fn help_keyword_is_the_only_manifest_keyword() {
-    let manifest = read_json(root().join("plugin.json"));
-    assert_eq!(manifest["TriggerKeywords"], serde_json::json!(["wr"]));
-}
-
-#[test]
 fn translations_keep_the_placeholders() {
     let english = read_json(root().join("lang/en_US.json"));
     for file in fs::read_dir(root().join("lang")).unwrap() {

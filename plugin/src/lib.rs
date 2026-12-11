@@ -76,15 +76,21 @@ fn translate(ctx: &Context, api: &WoxApi, dictionary: Dictionary, word: &str) ->
             format_translation(ctx, api, "i18n:no_translation_title", &[word]),
             "i18n:no_translation_subtitle",
         ),
-        Page::Unrecognized if !response.success => {
-            let reason = if response.status_code > 0 {
-                format!("HTTP {}", response.status_code)
-            } else {
-                response.err_msg
-            };
-            message("i18n:request_failed_title", reason)
-        }
-        Page::Unrecognized => message("i18n:unrecognized_title", "i18n:unrecognized_subtitle"),
+        Page::Unrecognized => match request_error(&response) {
+            Some(reason) => message("i18n:request_failed_title", reason),
+            None => message("i18n:unrecognized_title", "i18n:unrecognized_subtitle"),
+        },
+    }
+}
+
+/// Why the request failed ("HTTP 503", "timeout"...), or None when it succeeded.
+fn request_error(response: &HttpFetchResult) -> Option<String> {
+    if response.success {
+        None
+    } else if response.status_code > 0 {
+        Some(format!("HTTP {}", response.status_code))
+    } else {
+        Some(response.err_msg.clone())
     }
 }
 
@@ -165,7 +171,7 @@ fn section_group(title: &str) -> String {
 
 fn help(ctx: &Context, api: &WoxApi, config: &Config) -> QueryResponse {
     let refused = sync_keywords(config);
-    if config.rows.is_empty() && config.problems.is_empty() {
+    if config.is_empty() {
         return message("i18n:help_empty_title", "i18n:help_empty_subtitle");
     }
     let row_title = api.get_translation(ctx, "i18n:help_row_title");
@@ -289,6 +295,37 @@ mod tests {
             entry_subtitle(&entry),
             "cat n · feline: domestic · animal domestique"
         );
+    }
+
+    #[test]
+    fn request_error_names_the_failure() {
+        let response = |success, status_code, err_msg: &str| HttpFetchResult {
+            success,
+            status_code,
+            err_msg: err_msg.into(),
+            ..Default::default()
+        };
+        // A 404 "no translation" page is not a failure: it is parsed first.
+        assert_eq!(request_error(&response(true, 200, "")), None);
+        assert_eq!(
+            request_error(&response(false, 418, "")).as_deref(),
+            Some("HTTP 418")
+        );
+        assert_eq!(
+            request_error(&response(false, 0, "timeout")).as_deref(),
+            Some("timeout")
+        );
+    }
+
+    #[test]
+    fn every_dictionary_has_an_english_label() {
+        let english: serde_json::Value =
+            serde_json::from_str(include_str!("../../lang/en_US.json")).unwrap();
+        for dictionary in wordreference::DICTIONARIES {
+            let label = dictionary_label(*dictionary);
+            let key = label.strip_prefix("i18n:").unwrap();
+            assert!(english[key].is_string(), "missing {key}");
+        }
     }
 
     #[test]

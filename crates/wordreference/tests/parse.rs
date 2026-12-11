@@ -63,15 +63,48 @@ fn context_keeps_placeholders_and_drops_labels() {
 }
 
 #[test]
-fn french_to_english_chat() {
-    let sections = sections("fren-chat.html");
-    let all: Vec<&str> = sections
-        .iter()
-        .flat_map(|s| &s.entries)
-        .flat_map(|e| &e.translations)
-        .map(|t| t.text.as_str())
+fn sections_keep_the_page_order() {
+    let titles: Vec<String> = sections("enfr-cat.html")
+        .into_iter()
+        .map(|s| s.title)
         .collect();
-    assert!(all.contains(&"cat"), "translations: {all:?}");
+    assert_eq!(
+        titles,
+        [
+            "Principal Translations",
+            "Additional Translations",
+            "Phrasal verbs",
+            "Compound Forms"
+        ]
+    );
+}
+
+#[test]
+fn tables_with_the_same_title_form_one_section() {
+    // 房子 has two headwords, each with its own "Principal Translations" and
+    // "Compound Forms" tables.
+    let sections = sections("zhen-house.html");
+    let titles: Vec<&str> = sections.iter().map(|s| s.title.as_str()).collect();
+    assert_eq!(titles, ["Principal Translations", "Compound Forms"]);
+    assert_eq!(sections[0].entries.len(), 4);
+}
+
+#[test]
+fn entry_groups_its_rows() {
+    // One entry spans several rows: one per translation, then the examples.
+    let sections = sections("fren-chat.html");
+    let first = &sections[0].entries[0];
+    let texts: Vec<&str> = first.translations.iter().map(|t| t.text.as_str()).collect();
+    assert_eq!(texts, ["cat", "puss, pussy", "tom, tomcat"]);
+    assert_eq!(
+        first.source_example.as_deref(),
+        Some("Mon chat aime chasser les souris.")
+    );
+    assert_eq!(sections[0].entries[1].source, "chat");
+    assert_eq!(
+        sections[0].entries[1].context.as_deref(),
+        Some("jeu enfantin de poursuite")
+    );
 }
 
 #[test]
