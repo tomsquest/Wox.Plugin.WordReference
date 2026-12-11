@@ -1,0 +1,13 @@
+pre-commit:
+  piped: true # Format first, then lint and test the formatted code.
+  commands:
+    1-fmt:
+      glob: "*.rs"
+      run: cargo fmt --all
+      stage_fixed: true
+    2-clippy:
+      glob: "*.{rs,toml}"
+      run: cargo clippy --workspace --all-targets --quiet -- -D warnings
+    3-tests:
+      glob: "*.{rs,toml,html}"
+      run: cargo test --workspace --quiet
