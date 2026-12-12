@@ -88,3 +88,28 @@ fn translations_keep_the_placeholders() {
         }
     }
 }
+
+#[test]
+fn dropdown_is_sorted_by_english_name() {
+    let english = read_json(root().join("lang/en_US.json"));
+    let manifest = read_json(root().join("plugin.json"));
+    let options = &manifest["SettingDefinitions"][0]["Value"]["Columns"][1]["SelectOptions"];
+    // "English → French" sorts as ("English", "French"): source, then target.
+    let names: Vec<Vec<String>> = options
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|o| {
+            let key = format!("dict_{}", o["Value"].as_str().unwrap());
+            english[&key]
+                .as_str()
+                .unwrap()
+                .split(" → ")
+                .map(String::from)
+                .collect()
+        })
+        .collect();
+    let mut sorted = names.clone();
+    sorted.sort();
+    assert_eq!(names, sorted);
+}
